@@ -11,7 +11,14 @@ RAW_BASE_URL="https://raw.githubusercontent.com/hbsjz-swl/dlc-cli/main"
 if [ "${1:-}" = "upgrade" ]; then
     echo "  Upgrading Polar..."
     TEMP_DIR=$(mktemp -d)
-    git clone --depth 1 "$GIT_REPO_URL" "$TEMP_DIR" -q 2>/dev/null
+    if git clone --depth 1 "$GIT_REPO_URL" "$TEMP_DIR" -q 2>/dev/null; then
+        :
+    elif command -v curl >/dev/null 2>&1; then
+        curl -fsSL -o "$TEMP_DIR/dlc.jar" "$RAW_BASE_URL/dlc.jar" 2>/dev/null || true
+        curl -fsSL -o "$TEMP_DIR/bin/polar" "$RAW_BASE_URL/bin/polar" 2>/dev/null || true
+        curl -fsSL -o "$TEMP_DIR/bin/dlc" "$RAW_BASE_URL/bin/dlc" 2>/dev/null || true
+        chmod +x "$TEMP_DIR/bin/polar" "$TEMP_DIR/bin/dlc" 2>/dev/null || true
+    fi
     if [ -f "$TEMP_DIR/dlc.jar" ]; then
         cp "$TEMP_DIR/dlc.jar" "$DLC_JAR"
         if [ -f "$TEMP_DIR/bin/polar" ]; then
@@ -24,7 +31,8 @@ if [ "${1:-}" = "upgrade" ]; then
         fi
         echo "  Done. $(du -h "$DLC_JAR" | cut -f1)"
     else
-        echo "  Error: Failed to download. Try: git clone $GIT_REPO_URL"
+        echo "  Error: Failed to download from $GIT_REPO_URL"
+        echo "  Check that the repository is reachable and contains dlc.jar."
     fi
     rm -rf "$TEMP_DIR"
     exit 0
